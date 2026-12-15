@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XO Arena - Tic Tac Toe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--x:#fb923c;--o:#38bdf8;--lime:#a3e635;--text:#ecfdf5;--mute:#8fb5a5}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Fredoka',sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px;overflow-x:hidden;
+background:radial-gradient(circle at 20% 10%,#14532d 0,transparent 45%),radial-gradient(circle at 85% 90%,#7c2d12 0,transparent 45%),#07130d}
+.bgx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.bgx span{position:absolute;font-family:'Bungee';font-size:3rem;opacity:.07;animation:drift 16s linear infinite}
+@keyframes drift{from{transform:translateY(110vh) rotate(0)}to{transform:translateY(-20vh) rotate(360deg)}}
+.brand{display:flex;align-items:center;gap:10px;margin:6px 0 4px;animation:down .7s both}
+.brand svg{width:46px;height:46px;animation:wob 4s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-8deg) scale(1.08)}}
+.brand b{font-family:'Bungee';font-size:1.8rem;background:linear-gradient(90deg,var(--x),var(--lime),var(--o));-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes down{from{opacity:0;transform:translateY(-20px)}}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+.sub{color:var(--mute);font-size:.9rem;margin-bottom:14px}
+.card{width:100%;max-width:420px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:20px;backdrop-filter:blur(12px);box-shadow:0 20px 60px rgba(0,0,0,.45);animation:up .8s both}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.modes button{font:inherit;font-size:.82rem;padding:9px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:none;color:var(--text);cursor:pointer;transition:.2s}
+.modes button:hover{background:rgba(255,255,255,.1)}
+.modes button.on{background:var(--lime);color:#14291b;border-color:var(--lime);font-weight:600}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;text-align:center}
+.score div{background:rgba(0,0,0,.3);border-radius:14px;padding:8px;border:2px solid transparent;transition:.3s}
+.score div.act{border-color:currentColor;transform:scale(1.05)}
+.score small{display:block;font-size:.72rem;color:var(--mute)}
+.score b{font-family:'Bungee';font-size:1.5rem}
+#sx{color:var(--x)}#so{color:var(--o)}#sd{color:var(--lime)}
+#status{text-align:center;font-weight:500;font-size:1.05rem;margin-bottom:14px;min-height:28px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;aspect-ratio:1}
+.cell{background:rgba(255,255,255,.08);border:none;border-radius:18px;font-family:'Bungee';font-size:clamp(2.6rem,12vw,4rem);cursor:pointer;color:var(--text);transition:background .2s,transform .15s;display:flex;align-items:center;justify-content:center}
+.cell:hover:not(:disabled){background:rgba(255,255,255,.16);transform:translateY(-3px)}
+.cell:disabled{cursor:default}
+.cell.X{color:var(--x);text-shadow:0 0 18px rgba(251,146,60,.6)}
+.cell.O{color:var(--o);text-shadow:0 0 18px rgba(56,189,248,.6)}
+.cell span{animation:stamp .3s cubic-bezier(.3,1.8,.5,1)}
+@keyframes stamp{from{transform:scale(0) rotate(-90deg);opacity:0}}
+.cell.win{background:rgba(163,230,53,.28);animation:glow .7s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 26px var(--lime);transform:scale(1.06)}}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btns button{flex:1;font:inherit;font-weight:600;padding:12px;border:none;border-radius:14px;cursor:pointer;transition:.2s}
+#again{background:linear-gradient(90deg,var(--x),var(--lime));color:#14291b}
+#reset{background:rgba(255,255,255,.1);color:var(--text)}
+.btns button:hover{transform:translateY(-2px)}
+footer{margin-top:18px;font-size:.78rem;color:var(--mute)}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:9;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div class="bgx" id="bgx"></div>
+<div class="brand">
+  <svg viewBox="0 0 48 48" aria-label="XO Arena logo">
+    <rect x="3" y="3" width="42" height="42" rx="11" fill="#0d2418" stroke="#a3e635" stroke-width="2"/>
+    <path d="M18 9v30M30 9v30M9 18h30M9 30h30" stroke="#8fb5a5" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+    <path d="M10.5 10.5l5 5m0-5l-5 5" stroke="#fb923c" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="24" cy="24" r="3.6" fill="none" stroke="#38bdf8" stroke-width="2.6"/>
+    <path d="M32.5 32.5l5 5m0-5l-5 5" stroke="#fb923c" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>
+  <b>XO Arena</b>
+</div>
+<div class="sub">Classic Tic Tac Toe · Challenge a friend or the computer</div>
+
+<div class="card">
+  <div class="modes">
+    <button data-m="pvp" class="on">2 Players</button>
+    <button data-m="easy">vs CPU · Easy</button>
+    <button data-m="hard">vs CPU · Hard</button>
+  </div>
+  <div class="score">
+    <div id="bx"><small id="lx">Player X</small><b id="sx">0</b></div>
+    <div><small>Draws</small><b id="sd">0</b></div>
+    <div id="bo"><small id="lo">Player O</small><b id="so">0</b></div>
+  </div>
+  <div id="status"></div>
+  <div class="board" id="board"></div>
+  <div class="btns"><button id="again">New Round</button><button id="reset">Reset Scores</button></div>
+</div>
+<footer>Built with HTML, CSS &amp; JavaScript</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board, turn, over, mode = "pvp", sc = {X:0,O:0,D:0}, starter = "X";
+try { sc = JSON.parse(localStorage.getItem("xo_score") || "null") || sc; } catch(e) {}
+const saveSc = () => { try { localStorage.setItem("xo_score", JSON.stringify(sc)); } catch(e) {} };
+
+/* floating background letters */
+for (let i = 0; i < 14; i++) {
+  const s = document.createElement("span");
+  s.textContent = i % 2 ? "O" : "X"; s.style.left = Math.random() * 95 + "%";
+  s.style.animationDuration = 12 + Math.random() * 14 + "s"; s.style.animationDelay = -Math.random() * 20 + "s";
+  s.style.color = i % 2 ? "#38bdf8" : "#fb923c"; $("bgx").appendChild(s);
+}
+
+const winner = b => {
+  for (const l of LINES) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return {w: b[l[0]], line: l};
+  return b.every(Boolean) ? {w: "D"} : null;
+};
+function minimax(b, player, depth) {
+  const r = winner(b);
+  if (r) return r.w === "O" ? 10 - depth : r.w === "X" ? depth - 10 : 0;
+  let best = player === "O" ? -99 : 99;
+  for (let i = 0; i < 9; i++) if (!b[i]) {
+    b[i] = player; const v = minimax(b, player === "O" ? "X" : "O", depth + 1); b[i] = null;
+    best = player === "O" ? Math.max(best, v) : Math.min(best, v);
+  }
+  return best;
+}
+function cpuMove() {
+  const free = board.map((v, i) => v ? null : i).filter(v => v !== null);
+  if (mode === "easy" || Math.random() < 0) return free[Math.floor(Math.random() * free.length)];
+  let bestV = -99, move = free[0];
+  for (const i of free) { board[i] = "O"; const v = minimax(board, "X", 1); board[i] = null; if (v > bestV) { bestV = v; move = i; } }
+  return move;
+}
+
+function draw() {
+  const el = $("board"); el.innerHTML = "";
+  board.forEach((v, i) => {
+    const b = document.createElement("button");
+    b.className = "cell " + (v || ""); b.disabled = over || !!v;
+    b.setAttribute("aria-label", "Cell " + (i + 1));
+    if (v) b.innerHTML = "<span>" + v + "</span>";
+    b.onclick = () => play(i);
+    el.appendChild(b);
+  });
+  $("sx").textContent = sc.X; $("so").textContent = sc.O; $("sd").textContent = sc.D;
+  $("bx").classList.toggle("act", !over && turn === "X"); $("bo").classList.toggle("act", !over && turn === "O");
+  $("bx").style.color = "var(--x)"; $("bo").style.color = "var(--o)";
+  $("lx").textContent = mode === "pvp" ? "Player X" : "You (X)";
+  $("lo").textContent = mode === "pvp" ? "Player O" : "Computer";
+}
+function setStatus(t) { $("status").textContent = t; }
+function play(i) {
+  if (over || board[i] || (mode !== "pvp" && turn === "O")) return;
+  move(i);
+  if (!over && mode !== "pvp") setTimeout(() => { if (!over) move(cpuMove()); }, 450);
+}
+function move(i) {
+  board[i] = turn;
+  const r = winner(board);
+  if (r) {
+    over = true; sc[r.w]++; saveSc(); draw();
+    if (r.line) {
+      r.line.forEach(k => $("board").children[k].classList.add("win"));
+      const name = r.w === "X" ? (mode === "pvp" ? "Player X" : "You") : (mode === "pvp" ? "Player O" : "Computer");
+      setStatus("🏆 " + name + " wins!"); if (mode === "pvp" || r.w === "X") confetti();
+    } else setStatus("🤝 It's a draw!");
+    return;
+  }
+  turn = turn === "X" ? "O" : "X"; draw();
+  setStatus(mode !== "pvp" && turn === "O" ? "Computer is thinking..." : (mode === "pvp" ? "Player " + turn + "'s turn" : "Your turn (X)"));
+}
+function newRound() {
+  board = Array(9).fill(null); over = false; starter = starter === "X" ? "O" : "X"; turn = starter; draw();
+  if (mode !== "pvp" && turn === "O") { setStatus("Computer is thinking..."); setTimeout(() => move(cpuMove()), 500); }
+  else setStatus(mode === "pvp" ? "Player " + turn + "'s turn" : "Your turn (X)");
+}
+function confetti() {
+  const cols = ["#fb923c", "#a3e635", "#38bdf8", "#f472b6", "#fbbf24"];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement("div"); c.className = "conf";
+    c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % 5];
+    c.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; c.style.animationDelay = Math.random() * .4 + "s";
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3800);
+  }
+}
+document.querySelectorAll(".modes button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".modes button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+  mode = b.dataset.m; starter = "O"; newRound();
+});
+$("again").onclick = newRound;
+$("reset").onclick = () => { sc = {X:0,O:0,D:0}; saveSc(); starter = "O"; newRound(); };
+starter = "O"; newRound();
+</script>
+</body>
+</html>
